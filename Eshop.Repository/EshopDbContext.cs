@@ -1,14 +1,20 @@
 using Microsoft.EntityFrameworkCore;
 using Eshop.Repository.Models;
 
+// Для работы с EF желательно использовать пакет Microsoft.EntityFrameworkCore.Tools
+//  И команды в Консоли диспетчера пакетов:
+//      Add-Migration "name"
+//      Update-Database
+
 namespace Eshop.Repository
 {
-// тест
     public class EshopDbContext : DbContext
     {
         public EshopDbContext(DbContextOptions<EshopDbContext> options)
             : base(options) { }
 
+        // Лучше использовать авто-свойства:
+        // public DbSet<User> Users { get; set; }
         public DbSet<User> Users => Set<User>();
         public DbSet<Product> Products => Set<Product>();
         public DbSet<Cart> Carts => Set<Cart>();
@@ -18,6 +24,8 @@ namespace Eshop.Repository
         {
             base.OnModelCreating(modelBuilder);
 
+            // Использовать fluent-стиль допустимо (особенно, если условия сложные, например, составной первичный ключ),
+            // но желательно использовать аннотации
             modelBuilder.Entity<Cart>()
                 .HasOne(c => c.User)
                 .WithMany(u => u.Carts)

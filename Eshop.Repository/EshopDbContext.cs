@@ -3,6 +3,7 @@ using Eshop.Repository.Models;
 
 namespace Eshop.Repository
 {
+// тест
     public class EshopDbContext : DbContext
     {
         public EshopDbContext(DbContextOptions<EshopDbContext> options)

@@ -9,6 +9,7 @@ namespace Eshop.Repository.Models
 		public string Username { get; set; } = null!;
 		public string Email { get; set; } = null!;
 		public string PasswordHash { get; set; } = null!;
-		public ICollection<Cart> Carts { get; set; } = new List<Cart>();
-	}
+        public string Role { get; set; } = "User";
+        public Cart? Cart { get; set; }
+    }
 }

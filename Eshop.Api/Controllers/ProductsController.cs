@@ -8,6 +8,17 @@ using Eshop.Repository;
 using Eshop.Api.Model;
 using Microsoft.Extensions.Logging;
 
+// Здесь всё хорошо!
+// Как развитие можно рассмотреть:
+// 1. Не прямое обращение к контексту БД (EshopDbContext), а через репозиторий, т.к. обычно контекст доходить до api не должен
+// 1.1. Создать ProductRepository
+// 1.2. Создать Business-слой
+// 1.3. Обращаться за данными из сервиса бизнес-слоя
+// 2. Вместо прямого создания ProductDto в Select инкапсулировать логику
+//      (у нас для этого используется AutoMapper, но также будет полезно знать, как это делается через Методы расширения)
+// 3. Также хорошо бы использовать Xml-документацию (она добавляет всплывающие подсказки, обычно добавляется ко всему публичному)
+//      хотя бы в контроллере (и его методах).
+
 namespace Eshop.Api.Controllers
 {
     [ApiController]
@@ -53,7 +64,10 @@ namespace Eshop.Api.Controllers
             }
         }
 
-        // GET: api/products/available (������ ������ � �������)
+        /// <summary>
+        ///     Только товары в наличии
+        /// </summary>
+        /// <returns>Товары</returns>
         [HttpGet("available")]
         public async Task<ActionResult<IEnumerable<ProductDto>>> GetAvailableProducts()
         {

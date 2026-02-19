@@ -5,6 +5,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using Eshop.Repository;
+using Eshop.Repository.Models;
 using Eshop.Api.Model;
 using Microsoft.Extensions.Logging;
 
@@ -35,12 +36,49 @@ namespace Eshop.Api.Controllers
 
         // GET: api/products
         [HttpGet]
-        public async Task<ActionResult<IEnumerable<ProductDto>>> GetProducts()
+        public async Task<ActionResult<IEnumerable<ProductDto>>> GetProducts(
+            [FromQuery] string? search = null,
+            [FromQuery] ProductCategory? category = null,
+            [FromQuery] bool? inStock = null,
+            [FromQuery] decimal? minPrice = null,
+            [FromQuery] decimal? maxPrice = null)
         {
             const string step = "STEP-1";
-            _logger.LogInformation("{step}|{controller}|Запрос всех продуктов", step, nameof(ProductsController));
+            _logger.LogInformation("{step}|{controller}|Р—Р°РїСЂРѕСЃ РІСЃРµС… РїСЂРѕРґСѓРєС‚РѕРІ СЃ С„РёР»СЊС‚СЂР°РјРё: search={search}, category={category}, inStock={inStock}, minPrice={minPrice}, maxPrice={maxPrice}", 
+                step, nameof(ProductsController), search, category, inStock, minPrice, maxPrice);
             try { 
-                var products = await _context.Products
+                var query = _context.Products.AsQueryable();
+
+                // Р¤РёР»СЊС‚СЂ РїРѕ РїРѕРёСЃРєСѓ (РІС…РѕР¶РґРµРЅРёРµ СЃС‚СЂРѕРєРё РІ РЅР°Р·РІР°РЅРёРµ)
+                if (!string.IsNullOrWhiteSpace(search))
+                {
+                    query = query.Where(p => p.Name.ToLower().Contains(search.ToLower()));
+                }
+
+                // Р¤РёР»СЊС‚СЂ РїРѕ РєР°С‚РµРіРѕСЂРёРё
+                if (category.HasValue)
+                {
+                    query = query.Where(p => p.Category == category.Value);
+                }
+
+                // Р¤РёР»СЊС‚СЂ РїРѕ РЅР°Р»РёС‡РёСЋ
+                if (inStock.HasValue && inStock.Value)
+                {
+                    query = query.Where(p => p.Quantity > 0);
+                }
+
+                // Р¤РёР»СЊС‚СЂ РїРѕ РґРёР°РїР°Р·РѕРЅСѓ С†РµРЅ
+                if (minPrice.HasValue)
+                {
+                    query = query.Where(p => p.Price >= minPrice.Value);
+                }
+
+                if (maxPrice.HasValue)
+                {
+                    query = query.Where(p => p.Price <= maxPrice.Value);
+                }
+
+                var products = await query
                     .OrderBy(p => p.Name)
                     .Select(p => new ProductDto
                     {
@@ -50,17 +88,18 @@ namespace Eshop.Api.Controllers
                         Price = p.Price,
                         Quantity = p.Quantity,
                         ImageUrl = p.ImageUrl,
+                        Category = p.Category,
                         CreatedAt = p.CreatedAt
                     })
                     .ToListAsync();
 
-                _logger.LogInformation("{step}|{controller}|Получено {count} продуктов", step, nameof(ProductsController), products.Count);
+                _logger.LogInformation("{step}|{controller}|РџРѕР»СѓС‡РµРЅРѕ {count} РїСЂРѕРґСѓРєС‚РѕРІ", step, nameof(ProductsController), products.Count);
                 return Ok(products);
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "{step}|{controller}|Ошибка при получении списка продуктов", step, nameof(ProductsController));
-                return StatusCode(500, "Ошибка при получении списка продуктов");
+                _logger.LogError(ex, "{step}|{controller}|РћС€РёР±РєР° РїСЂРё РїРѕР»СѓС‡РµРЅРёРё СЃРїРёСЃРєР° РїСЂРѕРґСѓРєС‚РѕРІ", step, nameof(ProductsController));
+                return StatusCode(500, "РћС€РёР±РєР° РїСЂРё РїРѕР»СѓС‡РµРЅРёРё СЃРїРёСЃРєР° РїСЂРѕРґСѓРєС‚РѕРІ");
             }
         }
 
@@ -72,7 +111,7 @@ namespace Eshop.Api.Controllers
         public async Task<ActionResult<IEnumerable<ProductDto>>> GetAvailableProducts()
         {
             const string step = "STEP-2";
-            _logger.LogInformation("{step}|{controller}|Запрос продуктов в наличии", step, nameof(ProductsController));
+            _logger.LogInformation("{step}|{controller}|Р—Р°РїСЂРѕСЃ РїСЂРѕРґСѓРєС‚РѕРІ РІ РЅР°Р»РёС‡РёРё", step, nameof(ProductsController));
             try { 
                 var products = await _context.Products
                     .Where(p => p.Quantity > 0)
@@ -85,17 +124,18 @@ namespace Eshop.Api.Controllers
                         Price = p.Price,
                         Quantity = p.Quantity,
                         ImageUrl = p.ImageUrl,
+                        Category = p.Category,
                         CreatedAt = p.CreatedAt
                     })
                     .ToListAsync();
 
-                _logger.LogInformation("{step}|{controller}|Найдено {count} продуктов в наличии", step, nameof(ProductsController), products.Count);
+                _logger.LogInformation("{step}|{controller}|РќР°Р№РґРµРЅРѕ {count} РїСЂРѕРґСѓРєС‚РѕРІ РІ РЅР°Р»РёС‡РёРё", step, nameof(ProductsController), products.Count);
                 return Ok(products);
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "{step}|{controller}|Ошибка при получении доступных продуктов", step, nameof(ProductsController));
-                return StatusCode(500, "Ошибка при получении доступных продуктов");
+                _logger.LogError(ex, "{step}|{controller}|РћС€РёР±РєР° РїСЂРё РїРѕР»СѓС‡РµРЅРёРё РґРѕСЃС‚СѓРїРЅС‹С… РїСЂРѕРґСѓРєС‚РѕРІ", step, nameof(ProductsController));
+                return StatusCode(500, "РћС€РёР±РєР° РїСЂРё РїРѕР»СѓС‡РµРЅРёРё РґРѕСЃС‚СѓРїРЅС‹С… РїСЂРѕРґСѓРєС‚РѕРІ");
             }
         }
 
@@ -104,7 +144,7 @@ namespace Eshop.Api.Controllers
         public async Task<ActionResult<ProductDto>> GetProduct(Guid id)
         {
             const string step = "STEP-3";
-            _logger.LogInformation("{step}|{controller}|Запрос продукта по ID={id}", step, nameof(ProductsController), id);
+            _logger.LogInformation("{step}|{controller}|Р—Р°РїСЂРѕСЃ РїСЂРѕРґСѓРєС‚Р° РїРѕ ID={id}", step, nameof(ProductsController), id);
             try {
                 var product = await _context.Products
                     .Where(p => p.Id == id)
@@ -116,23 +156,24 @@ namespace Eshop.Api.Controllers
                         Price = p.Price,
                         Quantity = p.Quantity,
                         ImageUrl = p.ImageUrl,
+                        Category = p.Category,
                         CreatedAt = p.CreatedAt
                     })
                     .FirstOrDefaultAsync();
 
                 if (product == null)
                 {
-                    _logger.LogWarning("{step}|{controller}|Продукт с ID={id} не найден", step, nameof(ProductsController), id);
+                    _logger.LogWarning("{step}|{controller}|РџСЂРѕРґСѓРєС‚ СЃ ID={id} РЅРµ РЅР°Р№РґРµРЅ", step, nameof(ProductsController), id);
                     return NotFound();
                 }
 
-                _logger.LogInformation("{step}|{controller}|Продукт с ID={id} найден: {name}", step, nameof(ProductsController), id, product.Name);
+                _logger.LogInformation("{step}|{controller}|РџСЂРѕРґСѓРєС‚ СЃ ID={id} РЅР°Р№РґРµРЅ: {name}", step, nameof(ProductsController), id, product.Name);
                 return product;
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "{step}|{controller}|Ошибка при получении продукта ID={id}", step, nameof(ProductsController), id);
-                return StatusCode(500, "Ошибка при получении продукта");
+                _logger.LogError(ex, "{step}|{controller}|РћС€РёР±РєР° РїСЂРё РїРѕР»СѓС‡РµРЅРёРё РїСЂРѕРґСѓРєС‚Р° ID={id}", step, nameof(ProductsController), id);
+                return StatusCode(500, "РћС€РёР±РєР° РїСЂРё РїРѕР»СѓС‡РµРЅРёРё РїСЂРѕРґСѓРєС‚Р°");
             }
         }
     }

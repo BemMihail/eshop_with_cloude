@@ -1,4 +1,5 @@
 ﻿using System.ComponentModel.DataAnnotations;
+using Eshop.Repository.Models;
 
 namespace Eshop.Api.Model
 {
@@ -17,5 +18,8 @@ namespace Eshop.Api.Model
         public int Quantity { get; set; }
 
         public string? ImageUrl { get; set; }
+
+        [Required]
+        public ProductCategory Category { get; set; }
     }
 }

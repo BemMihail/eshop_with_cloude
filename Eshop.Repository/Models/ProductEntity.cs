@@ -10,6 +10,7 @@ namespace Eshop.Repository.Models
         public decimal Price { get; set; }
         public int Quantity { get; set; }
         public string? ImageUrl { get; set; }
+        public ProductCategory Category { get; set; } = ProductCategory.Home;
         public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
     }
 }

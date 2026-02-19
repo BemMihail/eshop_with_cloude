@@ -104,6 +104,7 @@ namespace Eshop.Api.Controllers
                         var description = row["Описание товара"]?.ToString()?.Trim();
                         var priceStr = row["Цена"]?.ToString()?.Trim();
                         var quantityStr = row["Количество"]?.ToString()?.Trim();
+                        var categoryStr = row["Категория"]?.ToString()?.Trim();
 
                         if (string.IsNullOrEmpty(name) || string.IsNullOrEmpty(priceStr) || string.IsNullOrEmpty(quantityStr))
                         {
@@ -115,6 +116,17 @@ namespace Eshop.Api.Controllers
                         {
                             _logger.LogWarning("{step}|{controller}|Некорректные данные в строке: {row}", step, nameof(AdminController), string.Join(", ", row.ItemArray));
                             continue;
+                        }
+
+                        // Парсинг категории (по умолчанию Home)
+                        var category = ProductCategory.Home;
+                        if (!string.IsNullOrEmpty(categoryStr))
+                        {
+                            if (!Enum.TryParse<ProductCategory>(categoryStr, true, out category))
+                            {
+                                _logger.LogWarning("{step}|{controller}|Неизвестная категория '{cat}', используется Home", step, nameof(AdminController), categoryStr);
+                                category = ProductCategory.Home;
+                            }
                         }
 
                         var normalizedName = name.ToLowerInvariant();
@@ -132,6 +144,7 @@ namespace Eshop.Api.Controllers
                             existingProduct.Quantity += quantity;
                             existingProduct.Price = price;
                             existingProduct.Description = description;
+                            existingProduct.Category = category;
                             _logger.LogInformation("{step}|{controller}|Обновлён товар: {name}, +{qty}", step, nameof(AdminController), name, quantity);
                         }
                         else
@@ -142,6 +155,7 @@ namespace Eshop.Api.Controllers
                                 Description = description,
                                 Price = price,
                                 Quantity = quantity,
+                                Category = category,
                                 CreatedAt = DateTime.UtcNow
                             };
                             _context.Products.Add(product);
@@ -187,7 +201,8 @@ namespace Eshop.Api.Controllers
                 worksheet.Cell(1, 2).Value = "Описание товара";
                 worksheet.Cell(1, 3).Value = "Цена";
                 worksheet.Cell(1, 4).Value = "Количество";
-                worksheet.Cell(1, 5).Value = "Дата создания";
+                worksheet.Cell(1, 5).Value = "Категория";
+                worksheet.Cell(1, 6).Value = "Дата создания";
 
                 for (int i = 0; i < products.Count; i++)
                 {
@@ -197,7 +212,8 @@ namespace Eshop.Api.Controllers
                     worksheet.Cell(row, 2).Value = p.Description;
                     worksheet.Cell(row, 3).Value = p.Price;
                     worksheet.Cell(row, 4).Value = p.Quantity;
-                    worksheet.Cell(row, 5).Value = p.CreatedAt.ToString("yyyy-MM-dd HH:mm:ss");
+                    worksheet.Cell(row, 5).Value = p.Category.ToString();
+                    worksheet.Cell(row, 6).Value = p.CreatedAt.ToString("yyyy-MM-dd HH:mm:ss");
                 }
 
                 // Используем обычный MemoryStream без using
@@ -238,6 +254,7 @@ namespace Eshop.Api.Controllers
                         Price = p.Price,
                         Quantity = p.Quantity,
                         ImageUrl = p.ImageUrl,
+                        Category = p.Category,
                         CreatedAt = p.CreatedAt
                     })
                     .ToListAsync();
@@ -273,6 +290,7 @@ namespace Eshop.Api.Controllers
                         Price = p.Price,
                         Quantity = p.Quantity,
                         ImageUrl = p.ImageUrl,
+                        Category = p.Category,
                         CreatedAt = p.CreatedAt
                     })
                     .FirstOrDefaultAsync();
@@ -315,6 +333,7 @@ namespace Eshop.Api.Controllers
                     Price = dto.Price,
                     Quantity = dto.Quantity,
                     ImageUrl = dto.ImageUrl,
+                    Category = dto.Category,
                     CreatedAt = DateTime.UtcNow
                 };
 
@@ -354,6 +373,7 @@ namespace Eshop.Api.Controllers
                 product.Price = dto.Price ?? product.Price;
                 product.Quantity = dto.Quantity ?? product.Quantity;
                 product.ImageUrl = dto.ImageUrl ?? product.ImageUrl;
+                product.Category = dto.Category ?? product.Category;
 
                 await _context.SaveChangesAsync();
                 _logger.LogInformation("{step}|{controller}|Товар успешно обновлен: ID={id}, Name={name}", step, nameof(AdminController), product.Id, product.Name);

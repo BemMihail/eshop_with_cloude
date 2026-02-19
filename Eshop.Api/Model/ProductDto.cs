@@ -1,4 +1,5 @@
 using System;
+using Eshop.Repository.Models;
 
 namespace Eshop.Api.Model
 {
@@ -11,6 +12,7 @@ namespace Eshop.Api.Model
         public decimal Price { get; set; }
         public int Quantity { get; set; }
         public string? ImageUrl { get; set; }
+        public ProductCategory Category { get; set; }
         public DateTime CreatedAt { get; set; }
     }
 }
